@@ -69,7 +69,7 @@ Ou na sua máquina:
    - Secrets: `DATASPHERE_CLIENT_ID`, `DATASPHERE_CLIENT_SECRET`, `SENHA_RELATORIO`
    - Variables: `DATASPHERE_TENANT_URL`, `DATASPHERE_TOKEN_URL`, `DATASPHERE_SPACE`
 4. As vendas são carregadas desde 01/01/2025 (`INICIO_DAS_VENDAS`, em
-   `scripts/gerar.py`).
+   `gerador/api.py`).
 5. **Actions > Atualizar e publicar > Run workflow**. A primeira carga pode levar
    várias rodadas: cada uma para depois de 45 minutos e a seguinte continua.
 

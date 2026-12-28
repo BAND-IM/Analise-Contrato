@@ -14,7 +14,7 @@ from pathlib import Path
 
 from cryptography.exceptions import InvalidTag
 
-from gerador.api import BRASILIA, Api, atualizar
+from gerador.api import BRASILIA, INICIO_DAS_VENDAS, Api, atualizar
 from gerador.datasphere import FonteDatasphere
 from gerador.modelo import ErroNosDados
 from gerador.simulado import FonteSimulada
@@ -22,7 +22,6 @@ from odata.config import carregar_config
 from odata.consulta import Consulta
 
 RAIZ = Path(__file__).resolve().parent.parent
-INICIO_DAS_VENDAS = date(2025, 1, 1)
 SENHA_DE_TESTE = "teste"
 TAMANHO_MINIMO_DA_SENHA = 16
 

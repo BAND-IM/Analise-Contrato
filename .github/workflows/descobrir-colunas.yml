@@ -1,8 +1,8 @@
 # Confere os nomes das colunas no Datasphere, sem instalar nada na máquina.
 # Rode em Actions > Descobrir colunas > Run workflow e abra o resultado.
 #
-# O log de um repositório público é público. O script mostra só nomes de colunas
-# e listas de status, espécies, marcas e embalagens: nenhum cliente nem volume.
+# O log de um repositório público é público. Os scripts mostram só nomes de colunas e
+# listas de status, espécies, marcas e embalagens: nenhum cliente, volume ou total.
 name: Descobrir colunas
 
 on:
@@ -14,7 +14,13 @@ permissions:
 jobs:
   descobrir:
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 30
+    env:
+      DATASPHERE_TENANT_URL: ${{ vars.DATASPHERE_TENANT_URL }}
+      DATASPHERE_TOKEN_URL: ${{ vars.DATASPHERE_TOKEN_URL }}
+      DATASPHERE_SPACE: ${{ vars.DATASPHERE_SPACE }}
+      DATASPHERE_CLIENT_ID: ${{ secrets.DATASPHERE_CLIENT_ID }}
+      DATASPHERE_CLIENT_SECRET: ${{ secrets.DATASPHERE_CLIENT_SECRET }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
@@ -23,9 +29,4 @@ jobs:
           cache: pip
       - run: pip install -r requirements.txt
       - run: python -m scripts.descobrir_colunas
-        env:
-          DATASPHERE_TENANT_URL: ${{ vars.DATASPHERE_TENANT_URL }}
-          DATASPHERE_TOKEN_URL: ${{ vars.DATASPHERE_TOKEN_URL }}
-          DATASPHERE_SPACE: ${{ vars.DATASPHERE_SPACE }}
-          DATASPHERE_CLIENT_ID: ${{ secrets.DATASPHERE_CLIENT_ID }}
-          DATASPHERE_CLIENT_SECRET: ${{ secrets.DATASPHERE_CLIENT_SECRET }}
+      - run: python -m scripts.conferir_modelo

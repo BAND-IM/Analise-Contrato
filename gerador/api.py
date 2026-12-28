@@ -19,6 +19,7 @@ from odata.cliente import ErroOData
 
 log = logging.getLogger(__name__)
 BRASILIA = ZoneInfo("America/Sao_Paulo")
+INICIO_DAS_VENDAS = date(2025, 1, 1)
 
 
 class Api:
