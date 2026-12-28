@@ -1,10 +1,11 @@
 // TELA: senha, filtros, abas e desenho do relatório.
 
 import { abrirTodos, conectar, SenhaIncorreta } from "./dados.js";
-import { atende, diasDoPeriodo, FILTROS, lerCatalogo, montar, naoLocalizados } from "./relatorio.js";
+import { atende, diasDoPeriodo, FILTROS, lerCatalogo, montar, montarFolhas, naoLocalizados } from "./relatorio.js";
 
 const MAX_SUGESTOES = 50;
 const MAX_CLIENTES_NA_TELA = 200;
+const MAX_FOLHAS = 100;
 const LARGURAS_COM_MEDIDAS = [13, 32, 18, 21, 16];
 const NOME_DO_STATUS = { A: "ACERTADO", E: "EM ABERTO", AE: "ACERTADO E EM ABERTO" };
 
@@ -15,6 +16,7 @@ let conexao;
 let catalogo;
 let consulta; // última busca: { linhas, escolhas, inicio, fim, faltando }
 let status = "A";
+let folhaPor = "ka"; // "ka": uma folha por key account; "pv": uma por PV
 
 // Cria um elemento. O texto entra como texto, nunca como HTML.
 function el(nome, atributos = {}, ...filhos) {
@@ -27,6 +29,7 @@ function el(nome, atributos = {}, ...filhos) {
 const dataBR = (iso) => iso.split("-").reverse().join("/");
 const numero = (valor, casas) =>
   valor.toLocaleString("pt-BR", { minimumFractionDigits: casas, maximumFractionDigits: casas });
+const maiusculo = (texto) => texto.toLocaleUpperCase("pt-BR"); // como no relatório antigo
 const simples = (texto) => texto.normalize("NFD").replace(/\p{M}/gu, "").toUpperCase();
 
 // ---------- Entrada ----------
@@ -183,6 +186,8 @@ $("#filtros").addEventListener("submit", async (evento) => {
     const linhas = todas.filter(([cliente]) => atende(catalogo.clientes.get(cliente), "cliente", copia));
     consulta = { linhas, escolhas: copia, inicio, fim, faltando };
     mensagem.textContent = "";
+    // Quem buscou por PV recebe uma folha por PV; nos outros casos, uma por key account.
+    folhaPor = copia.pv.size ? "pv" : "ka";
     $("#resultado").hidden = false;
     desenhar();
   } catch (erro) {
@@ -199,6 +204,10 @@ $("#abas").addEventListener("click", (evento) => {
   status = aba.dataset.status;
   desenhar();
 });
+$("#folha-por").addEventListener("change", (evento) => {
+  folhaPor = evento.target.value;
+  desenhar();
+});
 $("#imprimir").addEventListener("click", () => window.print());
 
 // ---------- Relatório ----------
@@ -206,12 +215,25 @@ function desenhar() {
   for (const aba of document.querySelectorAll("#abas [data-status]")) {
     aba.setAttribute("aria-selected", aba.dataset.status === status);
   }
-  const r = montar(consulta.linhas, catalogo, consulta.escolhas, status);
-  mostrarNaoLocalizados(r);
+  $("#folha-por").value = folhaPor;
+  const pedido = [consulta.linhas, catalogo, consulta.escolhas, status];
+  const geral = montar(...pedido);
+  const folhas = montarFolhas(...pedido, folhaPor);
+  mostrarNaoLocalizados(geral, folhas);
+  $("#quantas-folhas").textContent =
+    folhas.length > MAX_FOLHAS
+      ? `Mostrando as primeiras ${MAX_FOLHAS} de ${numero(folhas.length, 0)} análises. Filtre por key account ou PV para ver as outras.`
+      : `${folhas.length} ${folhas.length === 1 ? "análise" : "análises"}`;
+  $("#relatorio").replaceChildren(...folhas.slice(0, MAX_FOLHAS).map(desenharFolha));
+  // Sem nenhuma venda não há folha para imprimir: fica só a mensagem dos filtros.
+  $("#relatorio").hidden = $("#imprimir").hidden = !folhas.length;
+}
+
+function desenharFolha(r) {
   const medidas = ([caixas, volume, unidades]) => [numero(caixas, 0), numero(volume, 2), numero(unidades, 0)];
   const periodo = [dataBR(consulta.inicio), dataBR(consulta.fim)];
 
-  $("#relatorio").replaceChildren(
+  return el("article", { class: "folha" },
     el("header", {}, el("div", { class: "topo" },
       el("div", { class: "marcas" },
         el("img", { src: "img/coca-bandeirantes.png", alt: "Coca-Cola Bandeirantes" }),
@@ -223,26 +245,24 @@ function desenhar() {
       el("table", { class: "status" },
         el("tbody", {}, el("tr", {}, el("td", {}, "STATUS NOTA FISCAL:"), el("td", {}, NOME_DO_STATUS[status])))),
       tabela("clientes", [34, 34, 18, 14], ["Cod. Cliente", "Nome Fantasia", "Segmento", "Rota"],
-        r.clientes.slice(0, MAX_CLIENTES_NA_TELA).map((c) => [c.codigo, c.nome, c.segmento, c.rota])),
+        r.clientes.slice(0, MAX_CLIENTES_NA_TELA).map((c) => [c.codigo, maiusculo(c.nome), maiusculo(c.segmento), c.rota])),
       tabela("contas", [25, 25, 25, 25], ["G.C.", "Key Account", "DATA INICIO VENDA", "DATA FIM VENDA"],
-        r.contas.slice(0, MAX_CLIENTES_NA_TELA).map((c) => [c.gc, c.keyAccount, ...periodo])),
+        r.contas.slice(0, MAX_CLIENTES_NA_TELA).map((c) => [maiusculo(c.gc), maiusculo(c.keyAccount), ...periodo])),
       tabela("produtos", LARGURAS_COM_MEDIDAS,
         ["Cód. Produto", "Produto", "VOLUME CX FÍSICA", "TOTAL UN ou LT ou HL", "QDTE. UNIDADE"],
-        r.produtos.map((p) => [p.item.codigo, p.item.nome, ...medidas(p.medidas)])),
+        r.produtos.map((p) => [p.item.codigo, maiusculo(p.item.nome), ...medidas(p.medidas)])),
       tabela("especies", [LARGURAS_COM_MEDIDAS[0] + LARGURAS_COM_MEDIDAS[1], ...LARGURAS_COM_MEDIDAS.slice(2)],
         ["ESPÉCIE", "TOTAL VOLUME CX. FÍSICA", "TOTAL UN ou LT ou HL", "TOTAL QDTE. UNIDADE"],
         r.especies.map((e) => [e.item, ...medidas(e.medidas)])),
       el("footer", {},
         el("span", {}, `DATA DA ÚLTIMA ATUALIZAÇÃO: ${dataBR(conexao.indice.atualizado_em.slice(0, 10))}`),
-        el("span", {}, "VERSÃO: 0.6"))),
+        el("span", {}, "VERSÃO: 0.7"))),
   );
-  // Sem nenhuma venda não há folha para imprimir: fica só a mensagem dos filtros.
-  $("#relatorio").hidden = $("#imprimir").hidden = !r.produtos.length;
 }
 
 // Fica junto dos filtros, fora da folha impressa.
-function mostrarNaoLocalizados(r) {
-  const frases = naoLocalizados(r, catalogo, consulta.escolhas);
+function mostrarNaoLocalizados(r, folhas) {
+  const frases = naoLocalizados(r, folhas, catalogo, consulta.escolhas);
   if (r.semDescricao.length) frases.push(`Produto vendido sem descrição no cadastro: ${r.semDescricao.join(", ")}.`);
   const quadro = $("#nao-localizados");
   quadro.hidden = !frases.length && r.produtos.length > 0;

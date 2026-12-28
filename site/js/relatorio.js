@@ -77,8 +77,23 @@ export function montar(linhas, catalogo, escolhas, status) {
   };
 }
 
+// Uma folha por key account ("ka") ou por PV ("pv"). Loja sem key account tem folha própria.
+export function montarFolhas(linhas, catalogo, escolhas, status, por) {
+  const grupos = new Map();
+  for (const linha of linhas) {
+    const { codigo, nome, keyAccount } = catalogo.clientes.get(linha[0]);
+    const titulo = por === "ka" && keyAccount ? keyAccount : `${codigo} ${nome}`;
+    if (!grupos.has(titulo)) grupos.set(titulo, []);
+    grupos.get(titulo).push(linha);
+  }
+  return [...grupos]
+    .map(([titulo, doGrupo]) => ({ titulo, ...montar(doGrupo, catalogo, escolhas, status) }))
+    .filter((folha) => folha.produtos.length)
+    .sort((a, b) => a.titulo.localeCompare(b.titulo, "pt-BR", { numeric: true }));
+}
+
 // O que foi pedido nos filtros e não teve venda, em frases prontas para a tela.
-export function naoLocalizados(r, catalogo, escolhas) {
+export function naoLocalizados(r, folhas, catalogo, escolhas) {
   const usados = (de) => FILTROS.filter((f) => f.de === de && escolhas[f.id].size);
   const descrever = (filtros) =>
     filtros.map((f) => `${f.nome} ${[...escolhas[f.id]].join(" ou ")}`).join(" + ");
@@ -102,10 +117,18 @@ export function naoLocalizados(r, catalogo, escolhas) {
     if (lojas.length) frases.push(`Loja sem venda localizada: ${resumir(lojas)}.`);
   }
   for (const filtro of usados("produto")) {
-    const valores = [...escolhas[filtro.id]].filter(
-      (valor) => !r.produtos.some((p) => filtro.valores(p.item).includes(valor)),
-    );
-    if (valores.length) frases.push(`${filtro.nome} sem venda localizada: ${resumir(valores)}.`);
+    const semVenda = (produtos, valores) =>
+      valores.filter((valor) => !produtos.some((p) => filtro.valores(p.item).includes(valor)));
+    const pedidos = [...escolhas[filtro.id]];
+    const emNenhuma = semVenda(r.produtos, pedidos);
+    if (emNenhuma.length) frases.push(`${filtro.nome} sem venda localizada: ${resumir(emNenhuma)}.`);
+
+    // Vendido em uma folha e não em outra: diz em qual faltou.
+    const emAlguma = pedidos.filter((valor) => !emNenhuma.includes(valor));
+    for (const folha of folhas) {
+      const faltou = semVenda(folha.produtos, emAlguma);
+      if (faltou.length) frases.push(`${folha.titulo}: ${filtro.nome} sem venda localizada: ${resumir(faltou)}.`);
+    }
   }
   return frases;
 }

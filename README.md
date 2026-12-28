@@ -45,6 +45,8 @@ Precisa do Python 3.11 ou mais novo (`py --version` no terminal mostra o seu).
 - Dentro de um filtro vale **qualquer um**: marca ALFA **ou** BETA.
 - Entre filtros valem **todos**: key account X **e** marca ALFA.
 - Em PV e Cód. produto dá para colar vários códigos de uma vez.
+- Cada análise sai em folha própria: uma por key account ou uma por PV (campo
+  "Uma folha por"). Quem busca por PV começa com uma por PV.
 - Com filtro de produto, a folha mostra quais filtros foram aplicados.
 - O que não teve venda (loja, marca, produto...) aparece numa mensagem junto dos
   filtros, fora da folha impressa.
