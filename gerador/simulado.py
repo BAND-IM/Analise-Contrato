@@ -43,11 +43,11 @@ class FonteSimulada:
 
     def cadastro(self) -> dict[str, Cadastro]:
         cadastro = {
-            codigo: Cadastro(c.nome, c.key_account, c.rota, ativo=True)
+            codigo: Cadastro(c.nome, c.key_account, c.rota, c.gc, ativo=True)
             for codigo, c in CLIENTES.items()
         }
-        cadastro["9000005"] = Cadastro("LOJA QUE NAO COMPROU", "REDE FICTICIA", "X09", True)
-        cadastro["9000006"] = Cadastro("LOJA FECHADA", "REDE FICTICIA", "X09", False)
+        cadastro["9000005"] = Cadastro("LOJA QUE NAO COMPROU", "REDE FICTICIA", "X09", "GC. X2", True)
+        cadastro["9000006"] = Cadastro("LOJA FECHADA", "REDE FICTICIA", "X09", "GC. X2", False)
         return cadastro
 
     def produtos(self, inicio: date, fim: date) -> dict[str, Produto]:

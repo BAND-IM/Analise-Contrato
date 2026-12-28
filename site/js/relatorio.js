@@ -2,6 +2,7 @@
 
 // Filtros. "de" diz se o campo é do cliente ou do produto; "valores", o que comparar.
 export const FILTROS = [
+  { id: "gerencia", nome: "Gerência", de: "cliente", valores: (c) => [c.gc] },
   { id: "keyAccount", nome: "Key account", de: "cliente", valores: (c) => [c.keyAccount] },
   { id: "pv", nome: "PV (cód. cliente)", de: "cliente", valores: (c) => [c.codigo], rotulo: (c) => c.nome },
   { id: "marca", nome: "Marca", de: "produto", valores: (p) => [p.marca] },
@@ -86,10 +87,27 @@ export function montarFolhas(linhas, catalogo, escolhas, status, por) {
     if (!grupos.has(titulo)) grupos.set(titulo, []);
     grupos.get(titulo).push(linha);
   }
+  const foraDaBusca = por === "ka" ? gerenciasFora(catalogo, escolhas.gerencia) : new Map();
   return [...grupos]
-    .map(([titulo, doGrupo]) => ({ titulo, ...montar(doGrupo, catalogo, escolhas, status) }))
+    .map(([titulo, doGrupo]) => ({
+      titulo,
+      gerenciasFora: [...(foraDaBusca.get(titulo) ?? [])].sort(),
+      ...montar(doGrupo, catalogo, escolhas, status),
+    }))
     .filter((folha) => folha.produtos.length)
     .sort((a, b) => a.titulo.localeCompare(b.titulo, "pt-BR", { numeric: true }));
+}
+
+// Key account -> gerências dele que ficaram fora do filtro. A folha avisa que o total é parcial.
+function gerenciasFora(catalogo, escolhidas) {
+  const fora = new Map();
+  if (!escolhidas.size) return fora;
+  for (const { keyAccount, gc } of catalogo.clientes.values()) {
+    if (!keyAccount || !gc || escolhidas.has(gc)) continue;
+    if (!fora.has(keyAccount)) fora.set(keyAccount, new Set());
+    fora.get(keyAccount).add(gc);
+  }
+  return fora;
 }
 
 // O que foi pedido nos filtros e não teve venda, em frases prontas para a tela.

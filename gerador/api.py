@@ -128,13 +128,14 @@ def _atualizar_clientes(
         clientes[codigo] = [antigo[0], cliente.segmento, cliente.rota, cliente.gc, antigo[4]]
     for codigo, atual in cadastro.items():
         if codigo in clientes:
-            # O cadastro traz a rota atual mesmo de quem não comprou nos últimos dias.
+            # O cadastro traz a rota e a gerência atuais mesmo de quem não comprou nos últimos dias.
             cliente = clientes[codigo]
             cliente[0], cliente[4] = atual.nome, atual.key_account
             cliente[2] = atual.rota or cliente[2]
+            cliente[3] = atual.gc or cliente[3]
         elif atual.ativo:
             # Loja ativa que nunca comprou: entra para a tela poder dizer isso.
-            clientes[codigo] = [atual.nome, "", atual.rota, "", atual.key_account]
+            clientes[codigo] = [atual.nome, "", atual.rota, atual.gc, atual.key_account]
 
 
 def meses(dias: list[date]) -> list[tuple[date, date]]:

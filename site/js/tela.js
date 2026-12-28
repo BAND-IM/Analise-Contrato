@@ -256,7 +256,7 @@ function desenharFolha(r) {
         r.especies.map((e) => [e.item, ...medidas(e.medidas)])),
       el("footer", {},
         el("span", {}, `DATA DA ÚLTIMA ATUALIZAÇÃO: ${dataBR(conexao.indice.atualizado_em.slice(0, 10))}`),
-        el("span", {}, "VERSÃO: 0.7"))),
+        el("span", {}, "VERSÃO: 0.8"))),
   );
 }
 
@@ -286,6 +286,9 @@ function avisos(r) {
   }
   if (r.clientes.length > MAX_CLIENTES_NA_TELA) {
     textos.push(`Lista com os primeiros ${MAX_CLIENTES_NA_TELA} de ${numero(r.clientes.length, 0)} clientes. Os totais consideram todos.`);
+  }
+  if (r.gerenciasFora.length) {
+    textos.push(`Totais só da gerência filtrada. Este key account também tem PVs em: ${r.gerenciasFora.map(maiusculo).join(", ")}`);
   }
   const deProduto = FILTROS.filter((f) => f.de === "produto" && consulta.escolhas[f.id].size)
     .map((f) => `${f.nome}: ${[...consulta.escolhas[f.id]].join(", ")}`);

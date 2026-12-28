@@ -68,13 +68,13 @@ def test_loja_ativa_sem_compra_entra_no_catalogo_e_a_inativa_nao(tmp_path):
     assert "9000006" not in api.catalogo["clientes"]
 
 
-def test_rota_atual_do_cadastro_vale_para_quem_nao_comprou_de_novo(tmp_path):
+def test_rota_e_gerencia_do_cadastro_valem_para_quem_nao_comprou_de_novo(tmp_path):
     api, _ = carregar(tmp_path)
-    cadastro = {"9000001": Cadastro("NOVO NOME", "REDE NOVA", "EVP", True),
-                "9000002": Cadastro("SEM ROTA", "REDE NOVA", "", True)}
+    cadastro = {"9000001": Cadastro("NOVO NOME", "REDE NOVA", "EVP", "GC. X9", True),
+                "9000002": Cadastro("SEM ROTA", "REDE NOVA", "", "", True)}
     _atualizar_clientes(api, {}, cadastro)
-    assert api.catalogo["clientes"]["9000001"] == ["NOVO NOME", "SEG A", "EVP", "GC. X1", "REDE NOVA"]
-    assert api.catalogo["clientes"]["9000002"][2] == "X02"
+    assert api.catalogo["clientes"]["9000001"] == ["NOVO NOME", "SEG A", "EVP", "GC. X9", "REDE NOVA"]
+    assert api.catalogo["clientes"]["9000002"][2:4] == ["X02", "GC. X2"]
 
 
 # ---------- Datasphere (com uma conexão falsa no lugar da rede) ----------
