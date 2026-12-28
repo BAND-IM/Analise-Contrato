@@ -1,0 +1,93 @@
+# Busca as vendas no Datasphere, grava os arquivos criptografados e publica o site.
+#
+# Antes da primeira rodada (Settings do repositório):
+#   Pages > Source: GitHub Actions
+#   Secrets and variables > Actions > Secrets:
+#     DATASPHERE_CLIENT_ID, DATASPHERE_CLIENT_SECRET, SENHA_RELATORIO
+#   Secrets and variables > Actions > Variables:
+#     DATASPHERE_TENANT_URL, DATASPHERE_TOKEN_URL, DATASPHERE_SPACE
+name: Atualizar e publicar
+
+on:
+  schedule:
+    - cron: "17 10 * * 1-6" # 07:17 de Brasília, segunda a sábado
+  workflow_dispatch:
+    inputs:
+      inicio:
+        description: "Carregar desde (AAAA-MM-DD). Vazio: 01/01/2025"
+        required: false
+      recomecar:
+        description: "Apagar e gerar tudo de novo (use ao trocar a senha)"
+        type: boolean
+        default: false
+  push:
+    branches: [main]
+    paths: ["site/**", "!site/api/**"]
+
+concurrency:
+  group: atualizar-e-publicar
+
+permissions:
+  contents: write
+  pages: write
+  id-token: write
+
+jobs:
+  rodar:
+    # Fica parado até as variáveis do Datasphere serem cadastradas.
+    if: vars.DATASPHERE_TENANT_URL != ''
+    runs-on: ubuntu-latest
+    timeout-minutes: 80
+    environment:
+      name: github-pages
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+
+      # Mudança só na tela (push) publica sem consultar o Datasphere.
+      - name: Buscar as vendas
+        if: github.event_name != 'push'
+        env:
+          DATASPHERE_TENANT_URL: ${{ vars.DATASPHERE_TENANT_URL }}
+          DATASPHERE_TOKEN_URL: ${{ vars.DATASPHERE_TOKEN_URL }}
+          DATASPHERE_SPACE: ${{ vars.DATASPHERE_SPACE }}
+          DATASPHERE_CLIENT_ID: ${{ secrets.DATASPHERE_CLIENT_ID }}
+          DATASPHERE_CLIENT_SECRET: ${{ secrets.DATASPHERE_CLIENT_SECRET }}
+          SENHA_RELATORIO: ${{ secrets.SENHA_RELATORIO }}
+          INICIO: ${{ inputs.inicio }}
+          RECOMECAR: ${{ inputs.recomecar }}
+        run: |
+          pip install -r requirements.txt
+          ARGS=()
+          if [ -n "$INICIO" ]; then ARGS+=(--inicio "$INICIO"); fi
+          if [ "$RECOMECAR" = "true" ]; then ARGS+=(--recomecar); fi
+          python -m scripts.gerar "${ARGS[@]}"
+
+      - name: Guardar os arquivos no repositório
+        if: github.event_name != 'push'
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A site/api
+          git diff --cached --quiet && exit 0
+          git commit -m "dados: atualização $(TZ=America/Sao_Paulo date '+%d/%m/%Y %H:%M')"
+          git pull --rebase origin main
+          git push origin HEAD:main
+
+      - uses: actions/configure-pages@v5
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: site
+
+      # Nos outros projetos, a 1ª tentativa às vezes não acha o arquivo recém-enviado.
+      - id: publicar
+        continue-on-error: true
+        uses: actions/deploy-pages@v4
+      - if: steps.publicar.outcome == 'failure'
+        run: sleep 40
+      - if: steps.publicar.outcome == 'failure'
+        uses: actions/deploy-pages@v4

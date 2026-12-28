@@ -1,0 +1,50 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Análise para Contrato</title>
+<link rel="icon" href="img/im.png">
+<link rel="stylesheet" href="css/estilo.css">
+<script type="module" src="js/tela.js"></script>
+</head>
+<body>
+
+<form id="entrada" class="nao-imprime">
+  <img src="img/coca-bandeirantes.png" alt="Coca-Cola Bandeirantes">
+  <h1>Análise para Contrato</h1>
+  <label for="senha">Senha</label>
+  <input id="senha" type="password" autocomplete="current-password" required autofocus>
+  <button>Entrar</button>
+  <p id="erro-entrada" role="alert"></p>
+</form>
+
+<main hidden>
+  <form id="filtros" class="nao-imprime">
+    <h2>Análise para Contrato</h2>
+    <div id="campos"></div>
+    <div class="linha">
+      <label>Data de início <input id="inicio" type="date" required></label>
+      <label>Data final <input id="fim" type="date" required></label>
+      <button>Gerar relatório</button>
+      <button type="button" id="limpar" class="secundario">Limpar filtros</button>
+    </div>
+    <p id="mensagem" role="status"></p>
+    <div id="nao-localizados" role="status" hidden></div>
+  </form>
+
+  <section id="resultado" hidden>
+    <div class="barra nao-imprime">
+      <div id="abas" role="tablist" aria-label="Status da nota fiscal">
+        <button role="tab" data-status="A">Acertado</button>
+        <button role="tab" data-status="E">Em aberto</button>
+        <button role="tab" data-status="AE">Os dois</button>
+      </div>
+      <button type="button" id="imprimir">Imprimir ou salvar PDF</button>
+    </div>
+    <article id="relatorio"></article>
+  </section>
+</main>
+</body>
+</html>
