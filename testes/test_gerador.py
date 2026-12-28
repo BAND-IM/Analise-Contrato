@@ -87,24 +87,19 @@ class ConexaoFalsa:
         if m.MARCA in select:
             return [{m.PRODUTO: "0101", m.NOME_PRODUTO: "REFRI", m.MARCA: "--"}]
         if m.CLIENTE not in select:
-            return [{m.GC: "Gc. It_Mo", "CX": 3, m.VOLUME_CONVERTIDO: self.total, "UN": 18}]
-        venda = {m.CLIENTE: "0001234567", m.PRODUTO: "0101", m.SEGMENTO: "AS 1-4", m.ROTA: "R23"}
+            return [{m.GC: "Gc. It_Mo", m.VOLUME_CX_FISICA: 3, m.VOLUME_CONVERTIDO: self.total}]
+        venda = {m.CLIENTE: "0001234567", m.PRODUTO: "0101", m.SEGMENTO: "AS 1-4", m.ROTA: "R23",
+                 m.UNIDADES_POR_CAIXA: "6"}
         return [
-            {**venda, m.STATUS_NOTA: "Acertado", "CX": "1", m.VOLUME_CONVERTIDO: "1.5", "UN": "6"},
-            {**venda, m.STATUS_NOTA: "Em Aberto", "CX": "2", m.VOLUME_CONVERTIDO: "2", "UN": "12"},
+            {**venda, m.STATUS_NOTA: "Acertado", m.VOLUME_CX_FISICA: "1", m.VOLUME_CONVERTIDO: "1.5"},
+            {**venda, m.STATUS_NOTA: "Em Aberto", m.VOLUME_CX_FISICA: "2", m.VOLUME_CONVERTIDO: "2"},
         ]
 
     def em_paralelo(self, tarefas):
         return {nome: self.linhas(*args) for nome, args in tarefas.items()}
 
 
-@pytest.fixture
-def colunas_preenchidas(monkeypatch):
-    monkeypatch.setattr(m, "VOLUME_CX_FISICA", "CX")
-    monkeypatch.setattr(m, "QTDE_UNIDADE", "UN")
-
-
-def test_le_um_dia_do_datasphere(colunas_preenchidas):
+def test_le_um_dia_do_datasphere():
     con = ConexaoFalsa()
     vendas, clientes = FonteDatasphere(con).vendas_do_dia(date(2026, 12, 21))
     assert [tuple(v) for v in vendas["gc_it_mo"]] == [
@@ -115,23 +110,17 @@ def test_le_um_dia_do_datasphere(colunas_preenchidas):
     assert con.filtros[1] == (
         "(DATA_MOVIMENTO eq 2026-12-21 and (NF_STATUS_Nota_Fiscal eq 'Acertado' or "
         "NF_STATUS_Nota_Fiscal eq 'Em Aberto')) and "
-        "DS_GERENCIA_COMERCIAL_AT_Clien eq 'Gc. It_Mo'"
+        "DS_GERENCIA_COMERCIAL__Cliente eq 'Gc. It_Mo'"
     )
 
 
-def test_recusa_dia_que_nao_fecha_com_o_total(colunas_preenchidas):
-    with pytest.raises(ErroNosDados, match="soma 3.50, mas o total é 7.00"):
+def test_recusa_dia_que_nao_fecha_com_o_total():
+    with pytest.raises(ErroNosDados, match="não fecha com o total"):
         FonteDatasphere(ConexaoFalsa(total=7)).vendas_do_dia(date(2026, 12, 21))
 
 
-def test_produto_em_varios_agrupadores_aparece_uma_vez(colunas_preenchidas):
+def test_produto_em_varios_agrupadores_aparece_uma_vez():
     produtos = FonteDatasphere(ConexaoFalsa()).produtos(INICIO, HOJE)
     assert list(produtos) == ["101"]
     assert produtos["101"].agrupadores == ["Individuais", "Refrigerantes"]
     assert produtos["101"].marca == ""
-
-
-def test_para_enquanto_faltar_coluna(monkeypatch):
-    monkeypatch.setattr(m, "QTDE_UNIDADE", None)
-    with pytest.raises(ErroNosDados, match="QTDE_UNIDADE"):
-        FonteDatasphere(ConexaoFalsa())

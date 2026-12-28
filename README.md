@@ -58,7 +58,7 @@ Ou na sua máquina:
 
 1. Copie `.env.example` para `.env` e preencha. Nunca cole o secret em chat.
 2. Rode `.venv\Scripts\python -m scripts.descobrir_colunas`.
-3. Preencha os `None` de `gerador/mapeamento.py`.
+3. Se algum nome de coluna mudar no Datasphere, ajuste `gerador/mapeamento.py`.
 
 ## Publicar no GitHub
 

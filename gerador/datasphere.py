@@ -11,19 +11,13 @@ from gerador import mapeamento as m
 from gerador.modelo import Cadastro, Cliente, ErroNosDados, Produto, Venda
 from odata.consulta import Consulta, e, eq, ou
 
-MEDIDAS = ("VOLUME_CX_FISICA", "VOLUME_CONVERTIDO", "QTDE_UNIDADE")
+MEDIDAS = (m.VOLUME_CX_FISICA, m.VOLUME_CONVERTIDO)
 TOLERANCIA = 0.05  # diferença aceita por arredondamento, na conferência do dia
 
 
 class FonteDatasphere:
     def __init__(self, con: Consulta):
-        faltando = [nome for nome in MEDIDAS if getattr(m, nome) is None]
-        if faltando:
-            raise ErroNosDados(
-                f"Preencha em gerador/mapeamento.py: {', '.join(faltando)}"
-            )
         self.con = con
-        self.medidas = [getattr(m, nome) for nome in MEDIDAS]
         self.codigo_do_status = {texto: cod for cod, texto in m.STATUS.items()}
 
     def vendas_do_dia(
@@ -35,15 +29,16 @@ class FonteDatasphere:
             ou(m.STATUS_NOTA, list(m.STATUS.values())),
         )
         # 1ª consulta, bem pequena: o total de cada gerência no dia.
-        totais = self.con.linhas(m.OBJ_VENDAS, [m.GC, *self.medidas], filtro_dia)
+        totais = self.con.linhas(m.OBJ_VENDAS, [m.GC, *MEDIDAS], filtro_dia)
 
         # Depois, o detalhe de cada gerência, várias ao mesmo tempo.
-        colunas = [m.CLIENTE, m.SEGMENTO, m.ROTA, m.PRODUTO, m.STATUS_NOTA]
+        colunas = [m.CLIENTE, m.SEGMENTO, m.ROTA, m.PRODUTO, m.STATUS_NOTA,
+                   m.UNIDADES_POR_CAIXA]
         respostas = self.con.em_paralelo(
             {
                 str(indice): (
                     m.OBJ_VENDAS,
-                    [*colunas, *self.medidas],
+                    [*colunas, *MEDIDAS],
                     e(filtro_dia, igual(m.GC, total.get(m.GC))),
                 )
                 for indice, total in enumerate(totais)
@@ -58,12 +53,15 @@ class FonteDatasphere:
             self._conferir(dia, gc, total, linhas)
             for linha in linhas:
                 cliente = sem_zeros(linha.get(m.CLIENTE))
+                caixas, volume = (numero(linha.get(medida)) for medida in MEDIDAS)
                 vendas.setdefault(nome_de_arquivo(gc), []).append(
                     Venda(
                         cliente,
                         sem_zeros(linha.get(m.PRODUTO)),
                         self.codigo_do_status[linha[m.STATUS_NOTA]],
-                        *(numero(linha.get(medida)) for medida in self.medidas),
+                        caixas,
+                        volume,
+                        round(caixas * numero(linha.get(m.UNIDADES_POR_CAIXA)), 6),
                     )
                 )
                 clientes[cliente] = Cliente(
@@ -77,13 +75,13 @@ class FonteDatasphere:
 
     def _conferir(self, dia: date, gc: str, total: dict, linhas: list[dict]) -> None:
         """O detalhe tem que somar o mesmo que o total pedido à parte."""
-        for medida in self.medidas:
+        for medida in MEDIDAS:
             esperado = numero(total.get(medida))
             somado = sum(numero(linha.get(medida)) for linha in linhas)
             if abs(esperado - somado) > TOLERANCIA:
+                # Sem os valores: o log do GitHub Actions é público.
                 raise ErroNosDados(
-                    f"{dia:%d/%m/%Y} {gc}: {medida} soma {somado:.2f}, "
-                    f"mas o total é {esperado:.2f}"
+                    f"{dia:%d/%m/%Y} {gc}: a soma de {medida} não fecha com o total"
                 )
 
     def cadastro(self) -> dict[str, Cadastro]:
