@@ -1,0 +1,31 @@
+# Confere os nomes das colunas no Datasphere, sem instalar nada na máquina.
+# Rode em Actions > Descobrir colunas > Run workflow e abra o resultado.
+#
+# O log de um repositório público é público. O script mostra só nomes de colunas
+# e listas de status, espécies, marcas e embalagens: nenhum cliente nem volume.
+name: Descobrir colunas
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  descobrir:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+      - run: pip install -r requirements.txt
+      - run: python -m scripts.descobrir_colunas
+        env:
+          DATASPHERE_TENANT_URL: ${{ vars.DATASPHERE_TENANT_URL }}
+          DATASPHERE_TOKEN_URL: ${{ vars.DATASPHERE_TOKEN_URL }}
+          DATASPHERE_SPACE: ${{ vars.DATASPHERE_SPACE }}
+          DATASPHERE_CLIENT_ID: ${{ secrets.DATASPHERE_CLIENT_ID }}
+          DATASPHERE_CLIENT_SECRET: ${{ secrets.DATASPHERE_CLIENT_SECRET }}

@@ -51,6 +51,11 @@ Precisa do Python 3.11 ou mais novo (`py --version` no terminal mostra o seu).
 
 ## Ligar no Datasphere
 
+Pelo GitHub, sem instalar nada: cadastre os Secrets e Variables (veja "Publicar no
+GitHub") e rode **Actions > Descobrir colunas > Run workflow**.
+
+Ou na sua máquina:
+
 1. Copie `.env.example` para `.env` e preencha. Nunca cole o secret em chat.
 2. Rode `.venv\Scripts\python -m scripts.descobrir_colunas`.
 3. Preencha os `None` de `gerador/mapeamento.py`.
