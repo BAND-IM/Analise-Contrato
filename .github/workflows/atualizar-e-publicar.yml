@@ -41,7 +41,11 @@ jobs:
     environment:
       name: github-pages
     steps:
+      # O main de agora, não o de quando a rodada entrou na fila: a rodada anterior
+      # pode ter gravado dados novos, e os dois envios entrariam em conflito.
       - uses: actions/checkout@v4
+        with:
+          ref: main
 
       - uses: actions/setup-python@v5
         with:
