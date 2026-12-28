@@ -17,7 +17,7 @@ DATA = "DATA_MOVIMENTO"
 STATUS_NOTA = "NF_STATUS_Nota_Fiscal"
 CLIENTE = "CD_CLIENTE_Cliente"
 SEGMENTO = "DS_SEGMENTO_Cliente"
-ROTA = "CD_ROTA_Cliente"
+ROTA = "CD_ROTA_ATUAL_Cliente"  # "Rota Atual", como no relatório antigo
 # HIPÓTESE: gerência não agrupada, porque o PDF antigo mostra "GC. PA" separado.
 GC = "DS_GERENCIA_COMERCIAL__Cliente"
 PRODUTO = "CD_PRODUTO_Produto"
@@ -40,6 +40,7 @@ UNIDADES_POR_CAIXA = "VL_FATOR_CX_Produto"
 BASE_CLIENTE = "CD_CLIENTE"
 BASE_NOME = "NM_NOME_FANTASIA"
 BASE_KEY_ACCOUNT = "OM01_KEYACCNUM_T"
+BASE_ROTA = "CD_ROTA_ATUAL"
 BASE_STATUS = "STATUS_CLIENTE"  # "Ativo" ou outro
 BASE_MEDIDA = "QUANTIDADE"  # o modo analítico exige ao menos uma medida
 BASE_FILTRO = "FL_CORRENTE eq 'S'"  # a base guarda histórico; só a versão atual

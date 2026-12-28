@@ -6,9 +6,9 @@ import pytest
 from cryptography.exceptions import InvalidTag
 
 from gerador import mapeamento as m
-from gerador.api import Api, atualizar, dias_a_carregar
+from gerador.api import Api, _atualizar_clientes, atualizar, dias_a_carregar
 from gerador.datasphere import FonteDatasphere
-from gerador.modelo import ErroNosDados
+from gerador.modelo import Cadastro, ErroNosDados
 from gerador.simulado import FonteSimulada
 from odata.cliente import ErroOData
 
@@ -66,6 +66,15 @@ def test_loja_ativa_sem_compra_entra_no_catalogo_e_a_inativa_nao(tmp_path):
     api, _ = carregar(tmp_path)
     assert api.catalogo["clientes"]["9000005"][0] == "LOJA QUE NAO COMPROU"
     assert "9000006" not in api.catalogo["clientes"]
+
+
+def test_rota_atual_do_cadastro_vale_para_quem_nao_comprou_de_novo(tmp_path):
+    api, _ = carregar(tmp_path)
+    cadastro = {"9000001": Cadastro("NOVO NOME", "REDE NOVA", "EVP", True),
+                "9000002": Cadastro("SEM ROTA", "REDE NOVA", "", True)}
+    _atualizar_clientes(api, {}, cadastro)
+    assert api.catalogo["clientes"]["9000001"] == ["NOVO NOME", "SEG A", "EVP", "GC. X1", "REDE NOVA"]
+    assert api.catalogo["clientes"]["9000002"][2] == "X02"
 
 
 # ---------- Datasphere (com uma conexão falsa no lugar da rede) ----------

@@ -29,6 +29,7 @@ class Cliente(NamedTuple):
 class Cadastro(NamedTuple):
     nome: str
     key_account: str
+    rota: str
     ativo: bool
 
 

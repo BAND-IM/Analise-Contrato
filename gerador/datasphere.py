@@ -87,14 +87,15 @@ class FonteDatasphere:
     def cadastro(self) -> dict[str, Cadastro]:
         linhas = self.con.linhas(
             m.OBJ_CLIENTES,
-            [m.BASE_CLIENTE, m.BASE_NOME, m.BASE_KEY_ACCOUNT, m.BASE_STATUS,
-             m.BASE_MEDIDA],
+            [m.BASE_CLIENTE, m.BASE_NOME, m.BASE_KEY_ACCOUNT, m.BASE_ROTA,
+             m.BASE_STATUS, m.BASE_MEDIDA],
             m.BASE_FILTRO,
         )
         return {
             sem_zeros(linha.get(m.BASE_CLIENTE)): Cadastro(
                 texto(linha.get(m.BASE_NOME)),
                 texto(linha.get(m.BASE_KEY_ACCOUNT)),
+                texto(linha.get(m.BASE_ROTA)),
                 ativo=texto(linha.get(m.BASE_STATUS)) == "Ativo",
             )
             for linha in linhas
