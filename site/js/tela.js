@@ -27,6 +27,7 @@ function el(nome, atributos = {}, ...filhos) {
 }
 
 const dataBR = (iso) => iso.split("-").reverse().join("/");
+const dataHoraBR = (iso) => `${dataBR(iso.slice(0, 10))}, às ${iso.slice(11, 16)}`;
 const numero = (valor, casas) =>
   valor.toLocaleString("pt-BR", { minimumFractionDigits: casas, maximumFractionDigits: casas });
 const maiusculo = (texto) => texto.toLocaleUpperCase("pt-BR"); // como no relatório antigo
@@ -42,7 +43,8 @@ $("#entrada").addEventListener("submit", async (evento) => {
     conexao = await conectar($("#senha").value);
     catalogo = lerCatalogo(conexao.catalogo);
     $("#entrada").hidden = true;
-    $("main").hidden = false;
+    $("main").hidden = $("#cabecalho").hidden = false;
+    $("#atualizado").textContent = `Vendas atualizadas em ${dataHoraBR(conexao.indice.atualizado_em)}`;
     prepararFiltros();
   } catch (erro) {
     $("#erro-entrada").textContent = erro.message;
